@@ -1,0 +1,532 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>Notes Capture</title>
+<style>
+  :root { color-scheme: light dark; --bg: #fff; --side: #f6f8fa; --text: #1f2328; --muted: #59636e; --line: #d1d9e0;
+    --accent: #8250df; --accent-text: #6f3fcc; --accent-soft: #f3edfd; --green: #1a7f37; --green-soft: #e6f6ea;
+    --amber: #8a5a00; --amber-soft: #fff4d6; --red: #c62828; --red-soft: #fdecec; }
+  @media (prefers-color-scheme: dark) { :root { --bg: #1e2025; --side: #26292f; --text: #f0f2f5; --muted: #a9b1bc;
+    --line: #434852; --accent-text: #c3a5fb; --accent-soft: #3b2d59; --green: #6fd08a; --green-soft: #1d3626;
+    --amber: #f0c25e; --amber-soft: #3d331a; --red: #ff9a94; --red-soft: #452524; } }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  html, body { height: 100%; margin: 0; }
+  body { display: grid; grid-template-columns: 208px minmax(0, 1fr); background: var(--bg); color: var(--text);
+    font: 14px/1.5 "Segoe UI", sans-serif; }
+  button, input, select, textarea { font: inherit; color: inherit; border-radius: 8px; border: 1px solid var(--line); }
+  button { padding: 6px 14px; background: var(--side); cursor: pointer; white-space: nowrap; }
+  button:hover:not(:disabled) { border-color: var(--accent); }
+  button:disabled { opacity: .55; cursor: default; }
+  button.primary { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
+  button.danger { color: var(--red); }
+  button.link { padding: 0; border: 0; background: none; color: var(--accent-text); text-align: left; white-space: normal; }
+  textarea { display: block; min-height: 96px; resize: vertical; }
+  input:not([type=radio], [type=checkbox]), select, textarea { width: 100%; padding: 7px 10px; background: var(--bg); }
+  input[type=radio], input[type=checkbox] { accent-color: var(--accent); margin: 4px 0 0; flex: none; }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+  h1 { margin: 0; font-size: 20px; font-weight: 600; } h2 { margin: 0 0 8px; font-size: 15px; font-weight: 600; }
+  label { font-weight: 600; font-size: 13px; }
+  .muted { color: var(--muted); font-size: 13px; } .row { display: flex; align-items: center; gap: 8px; }
+  .grow { flex: 1; min-width: 0; } .cut { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+  nav { display: flex; flex-direction: column; gap: 4px; padding: 16px 12px; background: var(--side); border-right: 1px solid var(--line); }
+  nav button { display: flex; justify-content: space-between; border-color: transparent; background: none; text-align: left; }
+  nav button[aria-current=page] { background: var(--accent-soft); color: var(--accent-text); font-weight: 600; }
+  nav .foot { margin-top: auto; padding: 8px 14px; } nav .foot b { display: block; overflow-wrap: anywhere; }
+  main { min-width: 0; min-height: 0; display: flex; flex-direction: column; }
+  .page { flex: 1; min-height: 0; overflow: auto; padding: 24px 28px; }
+  .head { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 16px; }
+  .list { list-style: none; margin: 0; padding: 0; border: 1px solid var(--line); border-radius: 8px; }
+  .list li { display: flex; align-items: center; gap: 14px; padding: 12px 16px; }
+  .list li + li { border-top: 1px solid var(--line); }
+  .chip { padding: 2px 10px; border-radius: 8px; font-size: 12px; font-weight: 600; background: var(--side); color: var(--muted); }
+  .chip.ready { background: var(--accent-soft); color: var(--accent-text); } .chip.failed { background: var(--red-soft); color: var(--red); }
+  .chip.good { background: var(--green-soft); color: var(--green); } .chip.warn { background: var(--amber-soft); color: var(--amber); }
+  .empty { padding: 48px 0; text-align: center; color: var(--muted); }
+  .problem { margin: 0; color: var(--red); overflow-wrap: anywhere; }
+
+  #review { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+  #review header, #review footer { display: flex; align-items: center; gap: 12px; padding: 12px 20px; }
+  #review header { border-bottom: 1px solid var(--line); } #review footer { border-top: 1px solid var(--line); }
+  .cols { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.45fr) minmax(0, 1.15fr); }
+  .cols > section { min-height: 0; overflow: auto; padding: 16px 20px; display: flex; flex-direction: column; gap: 14px; }
+  .cols > section + section { border-left: 1px solid var(--line); }
+  figure { margin: 0; } figure img { display: block; width: 100%; border: 1px solid var(--line); border-radius: 8px; }
+  #sourceText { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; font: inherit; font-size: 13px; color: var(--muted); }
+  #note { overflow-wrap: anywhere; } #note h3 { margin: 18px 0 4px; font-size: 15px; } #note ul { margin: 4px 0; padding-left: 20px; }
+  #note blockquote { margin: 0; padding: 10px 14px; background: var(--side); border-radius: 8px; } #note p { margin: 6px 0; }
+  .option { display: flex; gap: 10px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 8px; font-weight: 400; cursor: pointer; }
+  .option:has(input:checked) { border-color: var(--accent); background: var(--accent-soft); }
+  .option b { font-weight: 600; overflow-wrap: anywhere; } .options { display: grid; gap: 8px; }
+  #diff { margin: 0; padding: 10px 12px; max-height: 340px; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere;
+    border-radius: 8px; background: var(--green-soft); font: 12px/1.5 Consolas, monospace; }
+  .notice { padding: 8px 12px; border-radius: 8px; background: var(--amber-soft); color: var(--amber); }
+
+  #toast { position: fixed; right: 24px; bottom: 76px; display: flex; align-items: center; gap: 14px; max-width: 460px; padding: 12px 16px;
+    background: var(--bg); border: 1px solid var(--line); border-radius: 8px; box-shadow: 0 8px 28px rgb(0 0 0 / .28); overflow-wrap: anywhere; }
+  dialog { width: 460px; padding: 20px; background: var(--bg); color: var(--text); border: 1px solid var(--line); border-radius: 8px; }
+  dialog::backdrop { background: rgb(0 0 0 / .45); } dialog form { display: grid; gap: 14px; } dialog .row { justify-content: flex-end; }
+  .form { display: grid; grid-template-columns: 200px 260px; gap: 10px 16px; align-items: center; margin-bottom: 28px; }
+  .block { max-width: 640px; margin-bottom: 28px; display: grid; gap: 10px; }
+  .hint { margin: 0; color: var(--muted); font-size: 13px; }
+  .step { display: grid; grid-template-columns: 24px minmax(0, 1fr); gap: 4px 12px; padding: 16px; border: 1px solid var(--line); border-radius: 8px; }
+  .step > :not(.mark) { grid-column: 2; } .step h2 { margin: 0; } .step p { margin: 0; }
+  .mark { grid-row: 1; font-weight: 700; text-align: center; color: var(--muted); } .mark.ok { color: var(--green); } .mark.no { color: var(--red); }
+  code.command { padding: 6px 10px; background: var(--side); border-radius: 8px; font: 12px/1.5 Consolas, monospace; user-select: all; overflow-wrap: anywhere; justify-self: start; }
+  .check { display: flex; gap: 8px; font-weight: 400; }
+</style>
+<body>
+<nav aria-label="Main">
+  <button data-page="inbox">Inbox <span id="count"></span></button>
+  <button data-page="activity">Activity</button>
+  <button data-page="vaults">Vaults</button>
+  <button data-page="templates">Templates</button>
+  <button data-page="settings">Settings</button>
+  <div class="foot muted">Capturing to <b id="savingTo"></b></div>
+</nav>
+<main>
+  <div class="page" id="inbox">
+    <div class="head"><h1>Inbox</h1></div>
+    <ul class="list" id="jobs"></ul>
+    <p class="empty" id="inboxEmpty" hidden></p>
+  </div>
+
+  <div id="review" hidden>
+    <header><button id="back">Back</button><h1 class="grow cut" id="reviewTitle"></h1><span class="muted" id="reviewType"></span></header>
+    <div class="cols">
+      <section aria-label="Source">
+        <div><h2>Source</h2><button class="link" id="sourceLink"></button><span class="muted" id="sourceName"></span></div>
+        <div id="images" class="options"></div>
+        <pre id="sourceText"></pre>
+      </section>
+      <section aria-label="Note">
+        <div class="notice" id="draftEdited" hidden>You edited this draft in Obsidian. Filing uses the summary below, so
+          those edits won't be included. <button class="link" id="openDraft">Open the draft</button></div>
+        <div><label for="title">Title</label><input id="title" maxlength="120"></div>
+        <div id="tagBox"><label for="tags">Tags, separated by commas</label><input id="tags" spellcheck="false"></div>
+        <div class="row" id="checks" style="flex-wrap: wrap"></div>
+        <article id="note"></article>
+      </section>
+      <section aria-label="Where it goes">
+        <div><label for="moveVault">Vault</label><div class="row"><select id="moveVault"></select><button id="move" hidden>Move here</button></div></div>
+        <div><h2>Where it goes</h2><div class="options" id="options" role="radiogroup" aria-label="Where it goes"></div></div>
+        <div id="folderBox"><label for="folder">Folder (empty for the vault's top level)</label>
+          <input id="folder" list="folders" spellcheck="false"><datalist id="folders"></datalist></div>
+        <div id="otherBox" hidden><label for="other">Note to append to</label>
+          <input id="other" list="notes" spellcheck="false" placeholder="Start typing a note's name"><datalist id="notes"></datalist></div>
+        <label class="check" id="stubBox"><input type="checkbox" id="stubs"><span id="stubText"></span></label>
+        <div><h2>Exact change</h2><p class="muted" id="where" style="margin: 0 0 8px"></p>
+          <p class="problem" id="previewProblem" role="alert" hidden></p><pre id="diff" tabindex="0" aria-label="Lines that will be added"></pre></div>
+      </section>
+    </div>
+    <footer><span class="muted grow">Nothing is written until you file it. You can undo afterwards.</span>
+      <button class="danger" id="discard">Discard</button><button id="keep" title="Ctrl+K">Keep in Inbox</button>
+      <button class="primary" id="file" title="Ctrl+Enter" disabled>File note</button></footer>
+  </div>
+
+  <div class="page" id="activity" hidden>
+    <div class="head"><h1>Activity</h1><span class="muted">Undo works from the newest filing back.</span></div>
+    <ul class="list" id="filings"></ul>
+    <p class="empty" id="activityEmpty" hidden>Nothing filed yet.</p>
+  </div>
+
+  <div class="page" id="vaults" hidden>
+    <div class="head"><h1>Vaults</h1><button class="primary" id="newVault">New vault</button></div>
+    <ul class="list" id="vaultList"></ul>
+  </div>
+
+  <div class="page" id="templates" hidden>
+    <div class="head"><h1>Templates</h1></div>
+    <p class="hint" style="max-width: 640px; margin-bottom: 20px">Add your own instructions to a summary style, such as "keep every
+      command" or "explain for a beginner". They apply to new captures. Summaries still use only what is in the source.</p>
+    <div id="templateList"></div>
+  </div>
+
+  <div class="page" id="setup" hidden>
+    <div class="head"><h1>Set up Notes Capture</h1></div>
+    <div class="block">
+      <div class="step"><span class="mark" id="claudeMark"></span><h2>Claude Code</h2><p id="claudeText" role="status"></p>
+        <code class="command" id="claudeCommand"></code><p class="hint" id="claudeHow">Run this in PowerShell, then check again.
+          <button class="link" id="claudeHelp">Installation help</button></p></div>
+      <div class="step"><span class="mark" id="vaultMark"></span><h2>Where captures go</h2>
+        <p class="hint">Each capture starts as a draft in this vault's Inbox. You can change the vault every time.</p>
+        <div class="row"><select id="setupVault" aria-label="Vault for captures"></select><button id="setupNewVault">New vault</button></div></div>
+      <div class="step"><span class="mark" id="toolsMark"></span><h2>Video tools (optional)</h2><div id="toolList"></div></div>
+      <div class="step"><span class="mark">4</span><h2>Try a capture</h2><p id="tryText"></p></div>
+      <div class="row"><button class="primary" id="tryCapture">Try a capture</button><button id="recheck">Check again</button>
+        <button id="finishSetup">Finish</button></div>
+    </div>
+  </div>
+
+  <div class="page" id="settings" hidden>
+    <div class="head"><h1>Settings</h1><button id="openSetup">Check setup</button></div>
+    <h2>Shortcuts</h2><div class="form" id="keys"></div>
+    <h2>Summary style for each source</h2><div class="form" id="styles"></div>
+    <h2>Claude model</h2><div class="form"><label for="model">Model</label><select id="model"></select></div>
+    <h2>Never capture</h2>
+    <div class="block">
+      <p class="hint">These windows are blacked out in screen captures, and their text can't be captured.</p>
+      <label class="check"><input type="checkbox" id="blockPrivate"> Private and incognito browser windows</label>
+      <p class="hint">Works in Chrome, Edge, Comet and Firefox. Brave's private windows can't be recognized: to be safe, add Brave to the
+        apps below. In full screen (F11), a private window is only recognized if it was seen before in a normal capture.</p>
+      <div><label for="blockApps">Apps, one per line</label><textarea id="blockApps" spellcheck="false"></textarea></div>
+      <div><label for="blockTitles">Words in a window's title, one per line</label><textarea id="blockTitles" spellcheck="false"></textarea></div>
+    </div>
+    <h2>Windows</h2>
+    <div class="block"><label class="check"><input type="checkbox" id="autostart"> Start Notes Capture when I sign in to Windows</label></div>
+    <p class="problem" id="settingsProblem" role="alert" hidden></p>
+    <button class="primary" id="saveSettings">Save settings</button>
+  </div>
+</main>
+
+<div id="toast" role="status" hidden><span id="toastText"></span><button id="toastAction" hidden></button></div>
+
+<dialog id="ask"><form method="dialog"><h2 id="askTitle"></h2><p id="askText" style="margin: 0"></p>
+  <div class="row"><button value="no" autofocus>Cancel</button><button value="yes" class="primary" id="askYes"></button></div></form></dialog>
+
+<dialog id="vaultDialog"><form><h2>Create a new vault</h2>
+  <div><label for="vaultName">Name</label><input id="vaultName" required></div>
+  <div><label for="vaultParent">Location</label><div class="row"><input id="vaultParent"><button type="button" id="browse">Browse</button></div>
+    <span class="muted">A new folder with the vault's name is made here.</span></div>
+  <label class="check"><input type="checkbox" id="vaultDefault"> Save new captures to this vault</label>
+  <p class="problem" id="vaultProblem" role="alert" hidden></p>
+  <div class="row"><button type="button" id="vaultCancel">Cancel</button><button class="primary">Create vault</button></div></form></dialog>
+
+<script>
+  const $ = id => document.getElementById(id);
+  const el = (tag, props = {}, ...kids) => { const n = Object.assign(document.createElement(tag), props); n.append(...kids); return n; };
+  const button = (text, onclick, className = "") => el("button", { textContent: text, onclick, className });
+  const PAGES = ["inbox", "review", "activity", "vaults", "templates", "settings", "setup"];
+  let page = "inbox", active = false, jobs = [], current = null, plan = null, previewNo = 0, reviewNo = 0, timer = 0, toastTimer = 0;
+
+  // All text from captures is set with textContent, never as HTML.
+  async function call(action, ...args) {
+    const r = await pywebview.api.call(action, args);
+    if (r && r.error) throw new Error(r.error);
+    return r;
+  }
+  const problem = (id, text) => { $(id).textContent = text || ""; $(id).hidden = !text; };
+  function toast(text, label, action, seconds = 8) {
+    clearTimeout(toastTimer);
+    $("toastText").textContent = text; $("toastAction").hidden = !label; $("toastAction").textContent = label || "";
+    $("toastAction").onclick = () => { $("toast").hidden = true; action(); };
+    $("toast").hidden = false;
+    toastTimer = setTimeout(() => { $("toast").hidden = true; }, seconds * 1000);
+  }
+  const guard = f => async (...a) => { try { return await f(...a); } catch (e) { toast(e.message); } };
+  function ask(title, text, yes) {
+    $("askTitle").textContent = title; $("askText").textContent = text; $("askYes").textContent = yes;
+    $("ask").returnValue = "no"; $("ask").showModal();
+    return new Promise(done => { $("ask").onclose = () => done($("ask").returnValue === "yes"); });
+  }
+  const when = iso => new Date(iso).toLocaleString([], { dateStyle: "medium", timeStyle: "short" });
+  const plural = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
+
+  const go = guard(async name => {
+    page = name;
+    PAGES.forEach(p => { $(p).hidden = p !== name; });
+    document.querySelectorAll("nav button").forEach(b => b.dataset.page === (name === "review" ? "inbox" : name)
+      ? b.setAttribute("aria-current", "page") : b.removeAttribute("aria-current"));
+    if (name !== "review") { reviewNo++; current = null; clearPlan(); }
+    if (name === "inbox") await refresh();
+    if (name === "activity") showActivity(await call("activity"));
+    if (name === "vaults") showVaults(await call("vaults"));
+    if (name === "templates") showTemplates(await call("templates"));
+    if (name === "settings") showSettings(await call("settings"));
+    if (name === "setup") await checkSetup();
+  });
+
+  // ---------- Inbox ----------
+  let lastInbox = "";
+  async function refresh() { showInbox(await call("inbox")); }
+  function showInbox(r) {
+    jobs = r.jobs;
+    $("count").textContent = r.ready || ""; $("savingTo").textContent = r.saving_to || "no vault yet";
+    const now = JSON.stringify(jobs);
+    if (now === lastInbox) return;  // keeps keyboard focus while nothing changes
+    lastInbox = now;
+    $("jobs").hidden = !jobs.length; $("inboxEmpty").hidden = !!jobs.length;
+    $("inboxEmpty").textContent = "Nothing waiting. Use a capture shortcut in any app, and the draft appears here.";
+    $("jobs").replaceChildren(...jobs.map(j => {
+      const title = j.ready ? button(j.title, () => openReview(j.id), "link") : el("span", { textContent: j.title });
+      const info = el("div", { className: "grow" }, title, el("div", { className: "muted", textContent: `${j.type} · ${j.vault} · ${when(j.created)}` }));
+      if (j.error) info.append(el("p", { className: "problem", textContent: j.error }));
+      const li = el("li", {}, info, el("span", { textContent: j.label, className: "chip " + (j.ready ? "ready" : j.status) }));
+      if (j.ready) li.append(button("Review", () => openReview(j.id)));
+      if (j.status === "failed") li.append(button("Retry", guard(async () => showInbox(await call("retry", j.id)))),
+        button("Discard", () => discard(j.id, j.title), "danger"));
+      return li;
+    }));
+  }
+
+  // ---------- Review ----------
+  const openReview = guard(async id => {
+    const mine = ++reviewNo;
+    current = null; clearPlan();  // the review on screen can't be changed or filed while the next one loads
+    document.querySelector(".cols").inert = true;
+    let r;
+    try { r = await call("review", id); }
+    catch (e) { if (mine === reviewNo) await go("inbox"); throw e; }
+    if (mine !== reviewNo) return;  // another page or capture was opened meanwhile
+    await go("review");
+    current = r; document.querySelector(".cols").inert = false;
+    $("reviewTitle").textContent = r.title; $("reviewType").textContent = r.type;
+    $("sourceLink").hidden = !r.url; $("sourceLink").textContent = r.url; $("sourceLink").onclick = guard(() => call("open_link", r.url));
+    $("sourceName").textContent = r.url ? "" : r.source;
+    $("images").replaceChildren(...r.images.map(i => el("figure", {}, el("img", { src: i.url, alt: i.caption }),
+      el("figcaption", { className: "muted", textContent: i.caption }))));
+    $("sourceText").textContent = r.text + (r.cut ? "\n\n(The rest is in source.md, in the note's attachments.)" : "");
+    $("draftEdited").hidden = !r.draft_edited;
+    $("title").value = r.title; $("tags").value = r.tags.join(", ");
+    const chip = (text, kind) => el("span", { className: "chip " + kind, textContent: text });
+    $("checks").replaceChildren(chip("Checked against the source", "good"),
+      ...(r.added ? [chip(`${plural(r.added, "missed point")} added`, "good")] : []),
+      ...(r.removed ? [chip(`${plural(r.removed, "unsupported statement")} removed`, "good")] : []),
+      ...(r.unclear.length ? [Object.assign(chip(`${plural(r.unclear.length, "unclear passage")} marked`, "warn"), { title: r.unclear.join("\n") })] : []));
+    $("moveVault").replaceChildren(...r.vaults.map(v => new Option(v, v))); $("moveVault").value = r.vault; $("move").hidden = true;
+    const choices = r.options.map(o => ({ ...o, label: o.action === "new" ? `New note in ${o.folder || "the top level"}` : `Append to ${o.note.replace(/\.md$/, "")}` }));
+    choices.push({ action: "other", label: "Append to another note", reason: "" });
+    $("options").replaceChildren(...choices.map((o, i) => {
+      const input = el("input", { type: "radio", name: "where", checked: i === 0 });
+      input.option = o;
+      input.onchange = () => { if (o.action === "new") $("folder").value = o.folder; showChoice(); preview(); };
+      const text = el("span", {}, el("b", { textContent: o.label }));
+      if (o.score) text.append(el("span", { className: "muted", textContent: `  ${o.score}% match` }));
+      if (o.reason) text.append(el("div", { className: "muted", textContent: o.reason }));
+      return el("label", { className: "option" }, input, text);
+    }));
+    $("folder").value = choices[0].action === "new" ? choices[0].folder : r.new_folder; $("other").value = "";
+    $("folders").replaceChildren(...r.folders.map(f => new Option(f))); $("notes").replaceChildren(...r.notes.map(n => new Option(n)));
+    $("stubs").checked = false; $("stubBox").hidden = !r.stubs.length;
+    $("stubText").textContent = `Also create short stub notes for: ${r.stubs.join(", ")}`;
+    document.querySelectorAll(".cols > section").forEach(s => { s.scrollTop = 0; });
+    showChoice(); await preview();
+    $("title").focus(); $("title").setSelectionRange(0, 0);
+  });
+  const chosen = () => document.querySelector("#options input:checked").option;
+  function showChoice() {
+    const action = chosen().action;
+    $("folderBox").hidden = $("tagBox").hidden = action !== "new"; $("otherBox").hidden = action !== "other";
+  }
+  function clearPlan() { plan = null; $("file").disabled = true; previewNo++; clearTimeout(timer); }
+  function later() { clearPlan(); timer = setTimeout(preview, 250); }
+  async function preview() {
+    clearPlan();
+    if (!current) return;
+    const mine = previewNo, o = chosen(), id = current.id;
+    const choice = { action: o.action === "new" ? "new" : "append", note: o.action === "other" ? $("other").value.trim() : o.note,
+      folder: $("folder").value, title: $("title").value, tags: $("tags").value.split(","), stubs: $("stubs").checked };
+    try {
+      if (o.action === "other" && !choice.note) throw new Error("Choose the note to append to.");
+      const r = await call("preview", id, choice);
+      if (mine !== previewNo) return;  // something changed meanwhile; a newer preview is on its way
+      plan = r;
+      problem("previewProblem", r.problem);
+      $("where").textContent = (r.action === "new" ? `Creates ${r.note}` : `Adds to the end of ${r.note}. Existing text stays as it is.`)
+        + (r.removed_links.length ? ` Links without a note are left as plain text: ${r.removed_links.join(", ")}.` : "");
+      $("diff").textContent = r.text.trimEnd().split("\n").map(l => "+ " + l).join("\n")
+        + Object.entries(r.stubs).map(([path, text]) => `\n\nCreates ${path}\n` + text.trimEnd().split("\n").map(l => "+ " + l).join("\n")).join("");
+      $("diff").hidden = false; showNote(r.text);
+      $("file").disabled = !!r.problem;
+    } catch (e) {
+      if (mine !== previewNo) return;
+      problem("previewProblem", e.message); $("where").textContent = ""; $("diff").hidden = true;
+    }
+  }
+  /** A readable view of the exact Markdown that will be written. */
+  function showNote(text) {
+    const out = [], lines = text.replace(/^---\n[\s\S]*?\n---\n/, "").split("\n");
+    let list = null;
+    const inline = s => {
+      const nodes = [], re = /\*\*(.+?)\*\*|\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)|\[\[(?:[^\]|]*\|)?([^\]]+)\]\]/g;
+      let at = 0, m;
+      while ((m = re.exec(s))) {
+        nodes.push(s.slice(at, m.index)); at = re.lastIndex;
+        if (m[1]) nodes.push(el("b", { textContent: m[1] }));
+        else if (m[3]) { const url = m[3]; nodes.push(Object.assign(button(m[2], guard(() => call("open_link", url)), "link"), { title: url })); }
+        else nodes.push(el("span", { textContent: m[4], style: "color: var(--accent-text)" }));
+      }
+      return [...nodes, s.slice(at)].map(n => typeof n === "string" ? n.replace(/&lt;/g, "<").replace(/&gt;/g, ">") : n);
+    };
+    for (const line of lines) {
+      const item = line.match(/^\s*(?:-|\d+\.) (.*)/);
+      if (!item) list = null;
+      if (item) { if (!list) out.push(list = el("ul")); list.append(el("li", {}, ...inline(item[1]))); }
+      else if (/^# /.test(line) || /^> \[!/.test(line) || /^!\[\[/.test(line) || !line.trim()) continue;  // title is above, images on the left
+      else if (/^#+ /.test(line)) out.push(el("h3", {}, ...inline(line.replace(/^#+ /, ""))));
+      else if (/^> /.test(line)) out.push(el("blockquote", {}, ...inline(line.slice(2))));
+      else out.push(el("p", {}, ...inline(line)));
+    }
+    $("note").replaceChildren(...out);
+  }
+  async function next(id) {  // the next capture to review, else the Inbox
+    const r = await call("inbox"), ready = r.jobs.filter(j => j.ready && j.status === "awaiting_review" && j.id !== id);
+    showInbox(r);
+    ready.length ? await openReview(ready[0].id) : await go("inbox");
+  }
+  async function file() {
+    if (!plan || $("file").disabled) return;
+    const token = plan.token, id = current.id;
+    clearPlan();
+    try {
+      const r = await call("file", token);
+      await next(id);
+      toast(`Filed in ${r.vault}: ${r.note}`, "Undo", () => undo(r.undo), 30);
+    } catch (e) { toast(e.message); if (current) await preview(); }
+  }
+  const discard = guard(async (id, title) => {
+    if (!await ask("Discard this capture?", `"${title}" leaves your Inbox. Its draft and images move to .capture-backups/undone in the vault.`, "Discard")) return;
+    const r = await call("discard", id);
+    showInbox(r); await go("inbox"); toast("Capture discarded.");
+  });
+  const keep = guard(async () => { if (!current) return; const id = current.id; await call("keep", id); await next(id); toast("Kept in the Inbox."); });
+  const move = guard(async () => {
+    if (!current) return;
+    const id = current.id, vault = $("moveVault").value;
+    showInbox(await call("move", id, vault)); await go("inbox");
+    toast(`Moving to ${vault}. Claude is looking for the best place there.`);
+  });
+
+  // ---------- Activity ----------
+  const undo = guard(async key => {
+    let r = await call("undo", key, false);
+    if (r.confirm) { if (!await ask("Undo and lose later changes?", r.confirm, "Undo anyway")) return; r = await call("undo", key, true); }
+    await go(page === "activity" ? "activity" : "inbox"); await refresh();
+    toast(r.job ? "Undone. The capture is back in your Inbox." : r.results.join(" "));
+  });
+  function showActivity(r) {
+    $("filings").hidden = !r.items.length; $("activityEmpty").hidden = !!r.items.length;
+    $("filings").replaceChildren(...r.items.map(i => {
+      const main = i.changes[0], stubs = i.changes.length - 1;
+      const li = el("li", {}, el("div", { className: "grow" }, el("div", { textContent: main.note }),
+        el("div", { className: "muted", textContent: `${main.action === "created" ? "New note" : "Update added"}${stubs ? ` and ${plural(stubs, "stub")}` : ""} · ${i.vault} · ${when(i.time)}` })));
+      if (i.exists) li.append(button("Open note", guard(() => call("open_note", i.vault, main.note))));
+      if (i.latest) li.append(button("Undo", () => undo(i.key)));
+      return li;
+    }));
+  }
+
+  // ---------- Vaults ----------
+  let vaultParent = "";
+  function showVaults(r) {
+    vaultParent = r.parent;
+    $("vaultList").replaceChildren(...r.vaults.map(v => {
+      const li = el("li", {}, el("div", { className: "grow" }, el("div", { textContent: v.name }), el("div", { className: "muted cut", textContent: v.path, title: v.path }),
+        el("div", { className: "muted", textContent: v.exists ? `${plural(v.notes, "note")}, ${v.waiting || "none"} waiting in the Inbox` : "Folder not found" })));
+      if (v.current) li.append(el("span", { className: "chip ready", textContent: "Captures go here" }));
+      else if (v.exists) li.append(button("Save captures here", guard(async () => { showVaults(await call("set_default", v.name)); await refresh(); })));
+      if (v.exists) li.append(button("Open in Obsidian", guard(() => call("open_vault", v.name))));
+      return li;
+    }));
+  }
+  function newVault(makeDefault) { $("vaultName").value = ""; $("vaultParent").value = vaultParent; $("vaultDefault").checked = makeDefault; problem("vaultProblem"); $("vaultDialog").showModal(); }
+  $("newVault").onclick = () => newVault(false);
+  $("vaultCancel").onclick = () => $("vaultDialog").close();
+  $("browse").onclick = async () => { const p = await pywebview.api.browse_folder(); if (p) $("vaultParent").value = p; };
+  $("vaultDialog").querySelector("form").onsubmit = async e => {
+    e.preventDefault();
+    const name = $("vaultName").value.trim();
+    try {
+      showVaults(await call("create_vault", name, $("vaultParent").value, $("vaultDefault").checked));
+      $("vaultDialog").close(); await refresh();
+      if (page === "setup") await checkSetup();
+      if (await ask(`${name} is ready`, "Captures can go there now. To see it in Obsidian the first time, choose Open another vault, then Open folder as vault, and pick this folder.", "Show folder"))
+        await call("show_folder", name);
+    } catch (err) { problem("vaultProblem", err.message); }
+  };
+
+  // ---------- Settings ----------
+  const KEY_NAMES = { region: "Capture screen region", text: "Capture selected text", link: "Add file or link" };
+  function showSettings(r) {
+    problem("settingsProblem");
+    const field = (id, text, input) => [el("label", { htmlFor: id, textContent: text }), Object.assign(input, { id })];
+    $("keys").replaceChildren(...Object.entries(r.hotkeys).flatMap(([k, v]) => field("key-" + k, KEY_NAMES[k], el("input", { value: v, spellcheck: false }))));
+    $("styles").replaceChildren(...Object.entries(r.styles).flatMap(([t, v]) => {
+      const select = el("select", {}, ...r.style_names.map(s => new Option(s[0].toUpperCase() + s.slice(1), s)));
+      select.value = v;
+      return field("style-" + t, r.types[t], select);
+    }));
+    const models = r.models[r.model] ? r.models : { [r.model]: r.model, ...r.models };
+    $("model").replaceChildren(...Object.entries(models).map(([id, name]) => new Option(name, id))); $("model").value = r.model;
+    $("blockPrivate").checked = r.blocklist.private; $("autostart").checked = r.autostart;
+    $("blockApps").value = r.blocklist.apps.join("\n"); $("blockTitles").value = r.blocklist.titles.join("\n");
+    $("saveSettings").onclick = async () => {
+      const lines = id => $(id).value.split("\n");
+      const blocked = { apps: lines("blockApps"), titles: lines("blockTitles"), private: $("blockPrivate").checked };
+      const read = (names, prefix) => Object.fromEntries(Object.keys(names).map(n => [n, $(prefix + n).value]));
+      try { showSettings(await call("save_settings", read(r.hotkeys, "key-"), read(r.styles, "style-"), $("model").value, blocked, $("autostart").checked)); toast("Settings saved."); }
+      catch (e) { problem("settingsProblem", e.message); }
+    };
+  }
+
+  // ---------- Templates ----------
+  const cap = s => s[0].toUpperCase() + s.slice(1);
+  function showTemplates(r) {
+    $("templateList").replaceChildren(...r.templates.map(t => {
+      const area = el("textarea", { id: "template-" + t.name, value: t.instructions, maxLength: r.max, placeholder: "No extra instructions" });
+      const save = button("Save", guard(async () => {  // only this one, so text typed for another style stays
+        await call("save_template", t.name, area.value); save.disabled = true; toast(`${cap(t.name)} instructions saved.`);
+      }));
+      save.disabled = true; area.oninput = () => { save.disabled = false; };
+      return el("div", { className: "block" }, el("h2", { textContent: cap(t.name), style: "margin: 0" }),
+        el("p", { className: "hint", textContent: `Sections: ${t.sections.join(", ")}. Empty ones are left out.` }),
+        el("p", { className: "hint", textContent: t.used_for.length ? `Default for: ${t.used_for.join(", ")}` : "Not a default for any source" }),
+        el("label", { htmlFor: area.id, textContent: "Your instructions" }), area, el("div", { className: "row" }, save));
+    }));
+  }
+
+  // ---------- Setup ----------
+  const mark = (id, state) => { $(id).textContent = { ok: "\u2713", no: "!", wait: "\u2026" }[state]; $(id).className = "mark " + state; };
+  let setupNo = 0;
+  async function checkSetup() {
+    const mine = ++setupNo;
+    mark("claudeMark", "wait"); $("claudeText").textContent = "Checking..."; $("claudeCommand").hidden = $("claudeHow").hidden = true;
+    $("recheck").disabled = true;
+    let r;
+    try { [r] = [await call("setup"), vaultParent = (await call("vaults")).parent]; }
+    finally { if (mine === setupNo) $("recheck").disabled = false; }
+    if (mine !== setupNo) return;
+    mark("claudeMark", r.claude.ok ? "ok" : "no"); $("claudeText").textContent = r.claude.text;
+    $("claudeCommand").textContent = r.claude.command; $("claudeCommand").hidden = $("claudeHow").hidden = r.claude.ok;
+    $("claudeHelp").onclick = guard(() => call("open_link", r.help));
+    mark("vaultMark", r.saving_to ? "ok" : "no");
+    $("setupVault").replaceChildren(...(r.saving_to ? [] : [new Option(r.vaults.length ? "Choose a vault" : "No vaults yet", "")]), ...r.vaults.map(v => new Option(v)));
+    $("setupVault").value = r.saving_to;
+    mark("toolsMark", r.tools.every(t => t.ok) ? "ok" : "wait");
+    $("toolList").replaceChildren(...r.tools.map(t => el("p", {}, `${t.name}: ${t.ok ? "installed" : `missing, needed for ${t.needed_for}. Install with `}`,
+      ...(t.ok ? [] : [el("code", { className: "command", textContent: t.command })]))));
+    $("tryText").textContent = `Drag over something on your screen, then send it. Anywhere in Windows, press ${r.shortcut} to do the same. The purple icon next to the clock opens this window; it may be behind the ^ arrow.`;
+    $("tryCapture").disabled = !r.claude.ok || !r.saving_to;
+  }
+  $("recheck").onclick = guard(checkSetup); $("openSetup").onclick = () => go("setup");
+  $("setupVault").onchange = guard(async () => { if ($("setupVault").value) { await call("set_default", $("setupVault").value); await refresh(); await checkSetup(); } });
+  $("setupNewVault").onclick = () => newVault(true);
+  $("tryCapture").onclick = guard(async () => { page = "inbox"; await call("try_capture"); });
+  $("finishSetup").onclick = guard(async () => { await call("finish_setup"); await go("inbox"); });
+
+  // ---------- events ----------
+  document.querySelectorAll("nav button").forEach(b => { b.onclick = () => go(b.dataset.page); });
+  $("back").onclick = () => go("inbox"); $("file").onclick = file; $("keep").onclick = keep; $("move").onclick = move;
+  $("discard").onclick = () => current && discard(current.id, current.title);
+  $("openDraft").onclick = guard(() => call("open_draft", current.id));
+  $("moveVault").onchange = () => { $("move").hidden = $("moveVault").value === current.vault; };
+  ["title", "tags", "folder", "other"].forEach(id => { $(id).oninput = later; });
+  $("stubs").onchange = preview;
+  addEventListener("keydown", e => {
+    if (page !== "review" || !current || document.querySelector("dialog[open]")) return;
+    if (e.key === "Escape") go("inbox");
+    if (!e.ctrlKey || e.repeat) return;
+    if (e.key === "Enter") { e.preventDefault(); file(); }
+    if (e.key.toLowerCase() === "k") { e.preventDefault(); keep(); }
+    if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+      e.preventDefault();
+      const ready = jobs.filter(j => j.ready), i = ready.findIndex(j => j.id === current.id) + (e.key === "ArrowDown" ? 1 : -1);
+      if (ready[i]) openReview(ready[i].id);
+    }
+  });
+  function setActive(on, name) { active = on; if (name) page = name; if (on) page === "review" ? refresh().catch(() => {}) : go(page); }
+  setInterval(() => { if (active) refresh().catch(() => {}); }, 2000);
+</script>
+</body>
+</html>

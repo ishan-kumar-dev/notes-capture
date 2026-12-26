@@ -1,0 +1,27 @@
+[project]
+name = "notes-capture"
+dynamic = ["version"]
+description = "Capture, summarize and file notes into Obsidian vaults"
+requires-python = ">=3.13"
+dependencies = [
+    "anthropic>=2.21",
+    "keyring>=25",
+    "pillow>=13",
+    "pypdf>=7",
+    "pystray>=0.19",
+    "pywebview>=6.2",
+    "trafilatura>=2.4",
+]
+
+[project.scripts]
+notes-capture = "notes_capture.cli:main"
+
+[project.gui-scripts]
+notes-capture-app = "notes_capture.app.main:main"
+
+[tool.setuptools.dynamic]
+version = { attr = "notes_capture.__version__" }
+
+[tool.setuptools]
+package-data = { notes_capture = ["ui/*.html"] }
+packages = { find = { include = ["notes_capture*"] } }

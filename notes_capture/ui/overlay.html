@@ -1,0 +1,55 @@
+<!doctype html>
+<meta charset="utf-8">
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #1c1c1c; cursor: crosshair; user-select: none;
+    font: 14px "Segoe UI", sans-serif; }
+  #shot { position: fixed; inset: 0; width: 100vw; height: 100vh; pointer-events: none; }
+  #shade { position: fixed; inset: 0; background: rgb(0 0 0 / .45); }
+  #box { position: fixed; display: none; border: 2px solid #a475f9; box-shadow: 0 0 0 100vmax rgb(0 0 0 / .45); }
+  #hint { position: fixed; top: 24px; left: 50%; transform: translateX(-50%); padding: 10px 16px; border-radius: 8px;
+    background: #1f1f1f; color: #fff; pointer-events: none; }
+</style>
+<img id="shot" alt="">
+<div id="shade"></div>
+<div id="box"></div>
+<div id="hint" role="status"></div>
+<script>
+  const HINT = "Drag to select. Enter captures. Esc cancels.";
+  const $ = id => document.getElementById(id);
+  let start = null, rect = null;
+
+  function draw() {
+    $("shade").style.display = rect ? "none" : "block";
+    $("box").style.display = rect ? "block" : "none";
+    if (!rect) return;
+    Object.assign($("box").style, { left: rect.x - 2 + "px", top: rect.y - 2 + "px",
+      width: rect.w + "px", height: rect.h + "px" });
+  }
+  function setImage(url) {
+    start = rect = null;
+    $("hint").textContent = HINT;
+    url ? $("shot").src = url : $("shot").removeAttribute("src");
+    draw();
+  }
+  addEventListener("pointerdown", e => {
+    if (e.button !== 0) return;
+    document.documentElement.setPointerCapture(e.pointerId);
+    start = { x: e.clientX, y: e.clientY }; rect = null; draw();
+  });
+  function dragTo(e) {
+    if (!start) return;
+    rect = { x: Math.min(start.x, e.clientX), y: Math.min(start.y, e.clientY),
+      w: Math.abs(e.clientX - start.x), h: Math.abs(e.clientY - start.y) };
+    draw();
+  }
+  addEventListener("pointermove", dragTo);
+  addEventListener("pointerup", e => { dragTo(e); start = null; });
+  addEventListener("keydown", async e => {
+    if (e.repeat) return;
+    if (e.key === "Escape") pywebview.api.cancel();
+    if (e.key === "Enter") {
+      const ok = rect && await pywebview.api.select(rect, innerWidth);
+      if (!ok) $("hint").textContent = "Drag over the area you want first, then press Enter.";
+    }
+  });
+</script>

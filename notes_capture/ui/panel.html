@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>Quick capture</title>
+<style>
+  :root { color-scheme: light dark; --bg: #fff; --text: #1f2328; --muted: #59636e; --line: #d1d9e0; --soft: #f6f8fa;
+    --accent: #8250df; --accent-soft: #f3edfd; --red: #c62828; }
+  @media (prefers-color-scheme: dark) { :root { --bg: #22242a; --text: #f0f2f5; --muted: #a9b1bc; --line: #474c56;
+    --soft: #2b2e35; --accent-soft: #3b2d59; --red: #ff9a94; } }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; }
+  body { display: flex; flex-direction: column; gap: 12px; padding: 16px; background: var(--bg); color: var(--text);
+    border: 1px solid var(--line); font: 14px/1.4 "Segoe UI", sans-serif; }
+  header { display: flex; align-items: center; justify-content: space-between; }
+  h1 { margin: 0; font-size: 16px; font-weight: 600; }
+  label, legend { display: block; margin-bottom: 4px; padding: 0; font-weight: 600; font-size: 13px; }
+  fieldset { margin: 0; padding: 0; border: 0; }
+  [hidden] { display: none !important; }
+  #source { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 6px; }
+  #shots { flex: 1; min-height: 0; display: flex; gap: 8px; overflow-x: auto; }
+  #shots img { height: 100%; min-width: 0; max-width: 100%; flex: none; object-fit: contain; background: var(--soft);
+    border: 1px solid var(--line); border-radius: 8px; }
+  #text { flex: 1; min-height: 0; margin: 0; padding: 10px; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere;
+    background: var(--soft); border: 1px solid var(--line); border-radius: 8px; font: inherit; }
+  .row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .muted { color: var(--muted); font-size: 12px; }
+  input, select, textarea, button { font: inherit; color: inherit; border-radius: 8px; }
+  input[type=text], select, textarea { width: 100%; padding: 8px 10px; background: var(--bg); border: 1px solid var(--line); }
+  textarea { height: 62px; resize: none; }
+  button { padding: 7px 12px; background: var(--soft); border: 1px solid var(--line); cursor: pointer; white-space: nowrap; }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+  #styles { display: flex; gap: 8px; }
+  #styles label { margin: 0; font-weight: 400; cursor: pointer; }
+  #styles input { position: absolute; opacity: 0; }
+  #styles span { display: block; padding: 5px 14px; border: 1px solid var(--line); border-radius: 8px; }
+  #styles input:checked + span { background: var(--accent-soft); border-color: var(--accent); font-weight: 600; }
+  #styles input:focus-visible + span { outline: 2px solid var(--accent); outline-offset: 1px; }
+  #send { width: 100%; padding: 10px; background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
+  #send:disabled { opacity: .6; }
+  #error { margin: 0; color: var(--red); font-size: 13px; }
+</style>
+<body>
+<header><h1>Quick capture</h1><button id="close" aria-label="Close and drop this capture">Close</button></header>
+<section id="source">
+  <div id="shots" hidden></div>
+  <pre id="text" tabindex="0" aria-label="Captured text" hidden></pre>
+  <div class="row" id="info"><span class="muted" id="count"></span><button id="add">Add another</button></div>
+  <div id="linkbox" hidden>
+    <label for="link">Link or file</label>
+    <div class="row"><input type="text" id="link" placeholder="https://..." spellcheck="false">
+      <button id="browse">Browse</button></div>
+    <p class="muted">Web page, YouTube video, PDF, video, image or text file. You can also drop a file here.</p>
+  </div>
+</section>
+<div><label for="vault">Save to vault</label><select id="vault"></select></div>
+<fieldset><legend>Summary style</legend><div id="styles"></div></fieldset>
+<div><label for="notes">Instructions (optional)</label>
+  <textarea id="notes" placeholder="For example: focus on networking"></textarea></div>
+<p id="error" role="alert" hidden></p>
+<button id="send">Capture and summarize</button>
+<div class="muted">Ctrl+Enter sends. Esc closes and drops the capture.</div>
+<script>
+  const $ = id => document.getElementById(id);
+  let kind = null, styleTouched = false;
+
+  const fail = message => { $("error").textContent = message || ""; $("error").hidden = !message; };
+  const setStyle = name => { const r = document.querySelector(`#styles input[value="${name}"]`); if (r) r.checked = true; };
+
+  function render(s) {
+    const old = { vault: $("vault").value, style: document.querySelector("#styles input:checked")?.value };
+    kind = s.kind;
+    fail("");
+    $("send").disabled = false;
+    $("shots").hidden = kind !== "shots"; $("text").hidden = kind !== "text";
+    $("linkbox").hidden = kind !== "link"; $("info").hidden = kind === "link"; $("add").hidden = kind !== "shots";
+    $("shots").replaceChildren(...s.shots.map((src, i) =>
+      Object.assign(new Image(), { src, alt: `Screenshot ${i + 1}` })));
+    $("text").textContent = s.text;
+    $("count").textContent = kind === "shots" ? `${s.shots.length} screenshot${s.shots.length > 1 ? "s" : ""}`
+      : `${s.chars.toLocaleString()} characters${s.chars > s.text.length ? " (start shown)" : ""}`;
+    $("vault").replaceChildren(...s.vaults.map(v => new Option(v, v)));
+    $("vault").value = s.keep ? old.vault : s.vault;
+    $("styles").replaceChildren(...s.styles.map(name => {
+      const label = document.createElement("label"), input = document.createElement("input"), span = document.createElement("span");
+      Object.assign(input, { type: "radio", name: "style", value: name });
+      input.onchange = () => { styleTouched = true; };
+      span.textContent = name[0].toUpperCase() + name.slice(1);
+      label.append(input, span);
+      return label;
+    }));
+    setStyle(s.keep ? old.style : s.style);
+    if (!s.keep) { $("notes").value = ""; $("link").value = ""; styleTouched = false; }
+    (kind === "link" ? $("link") : $("send")).focus();
+  }
+  async function linkChanged() {
+    fail("");
+    const style = await pywebview.api.style_for($("link").value);
+    if (!styleTouched) setStyle(style);
+  }
+  function setLink(path) { if (kind === "link" && path) { $("link").value = path; linkChanged(); } }
+  async function send() {
+    if ($("send").disabled) return;
+    $("send").disabled = true;
+    let error;
+    try {
+      error = await pywebview.api.send($("vault").value, document.querySelector("#styles input:checked").value,
+        $("notes").value, $("link").value);
+    } catch (e) { error = "Couldn't send the capture: " + (e.message || e); }
+    if (error) { fail(error); $("send").disabled = false; }
+  }
+  $("send").onclick = send;
+  $("close").onclick = () => pywebview.api.cancel();
+  $("add").onclick = () => pywebview.api.add_another();
+  $("browse").onclick = async () => setLink(await pywebview.api.browse());
+  $("link").onchange = linkChanged;
+  addEventListener("keydown", e => {
+    if (e.key === "Escape") pywebview.api.cancel();
+    if (e.key === "Enter" && e.ctrlKey) { e.preventDefault(); send(); }
+  });
+</script>
+</body>
+</html>
